@@ -1,0 +1,89 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: checkout-service
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+
+# Configurable business rules for Tax and Shipping
+checkout:
+  tax:
+    default-gst-rate: 18.0
+    intra-state:
+      cgst-rate: 9.0
+      sgst-rate: 9.0
+    inter-state:
+      igst-rate: 18.0
+  shipping:
+    free-shipping-threshold: 999.0
+    standard-charge: 80.0
+    fragile-extra-charge: 50.0
+    heavy-extra-charge: 100.0
+  delivery:
+    local-charge: 40.0
+    same-state-charge: 70.0
+    other-state-charge: 120.0
+  origin-state: "Maharashtra"
+
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 5000
+        readTimeout: 10000
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      cart-service:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+      order-service:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+      coupon-service:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+      address-service:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+  bulkhead:
+    instances:
+      checkoutBulkhead:
+        maxConcurrentCalls: 50
+        maxWaitDuration: 1000ms
+  retry:
+    instances:
+      default:
+        maxAttempts: 3
+        waitDuration: 500ms
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{correlationId}] %logger{36} - %msg%n"
+  level:
+    com.ecommerce.checkoutservice: INFO

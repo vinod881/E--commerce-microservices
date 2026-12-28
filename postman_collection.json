@@ -1,0 +1,626 @@
+{
+  "info": {
+    "_postman_id": "ecommerce-microservices-v1",
+    "name": "E-Commerce Microservices API",
+    "description": "Complete API collection for the Spring Boot E-Commerce Microservices platform.\n\nBase URL: http://localhost:8080\n\nFolders:\n1. Authentication\n2. Admin - Seller Management\n3. Admin - Product Management\n4. Seller\n5. Products (Public)\n6. Cart\n7. Address\n8. Coupons\n9. Checkout\n10. Orders\n11. Payments\n12. Analytics\n13. Audit\n14. Health Checks",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "BASE_URL",       "value": "http://localhost:8080" },
+    { "key": "CUSTOMER_TOKEN", "value": "" },
+    { "key": "SELLER_TOKEN",   "value": "" },
+    { "key": "ADMIN_TOKEN",    "value": "" },
+    { "key": "CUSTOMER_ID",    "value": "" },
+    { "key": "SELLER_ID",      "value": "" },
+    { "key": "PRODUCT_ID",     "value": "" },
+    { "key": "ORDER_ID",       "value": "" },
+    { "key": "PAYMENT_ID",     "value": "" },
+    { "key": "ADDRESS_ID",     "value": "" },
+    { "key": "COUPON_CODE",    "value": "SAVE10" }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Register Customer",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "pm.test('Message present', () => pm.expect(pm.response.json().message).to.exist);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/auth/signup",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"John Customer\",\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass@1\",\n  \"phone\": \"+91-9876543210\"\n}" }
+          }
+        },
+        {
+          "name": "Register Seller",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "var json = pm.response.json(); pm.collectionVariables.set('SELLER_ID', json.sellerId);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/auth/seller/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Jane Seller\",\n  \"email\": \"jane.seller@example.com\",\n  \"password\": \"SecurePass@1\",\n  \"businessName\": \"Jane's Electronics\",\n  \"phone\": \"+91-9123456789\"\n}" }
+          }
+        },
+        {
+          "name": "Login — Admin",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "var json = pm.response.json(); pm.collectionVariables.set('ADMIN_TOKEN', json.token);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@ecommerce.com\",\n  \"password\": \"Admin@123\"\n}" }
+          }
+        },
+        {
+          "name": "Login — Customer",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "var json = pm.response.json(); pm.collectionVariables.set('CUSTOMER_TOKEN', json.token); pm.collectionVariables.set('CUSTOMER_ID', json.userId);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"vinod@gmail.com\",\n  \"password\": \"Test@1234\"\n}" }
+          }
+        },
+        {
+          "name": "Login — Seller (after approval)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200 or 403', () => pm.expect([200, 403]).to.include(pm.response.code));", "if (pm.response.code === 200) { pm.collectionVariables.set('SELLER_TOKEN', pm.response.json().token); }"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"jane.seller@example.com\",\n  \"password\": \"SecurePass@1\"\n}" }
+          }
+        },
+        {
+          "name": "Login — Invalid Credentials (401)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"wrong@example.com\",\n  \"password\": \"WrongPassword\"\n}" }
+          }
+        },
+        {
+          "name": "Signup — Duplicate Email (400)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/auth/signup",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Dup User\",\n  \"email\": \"vinod@gmail.com\",\n  \"password\": \"Test@1234\"\n}" }
+          }
+        },
+        {
+          "name": "Signup — Validation Failure (400)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/auth/signup",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"password\": \"123\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Admin — Seller Management",
+      "item": [
+        {
+          "name": "Get Pending Sellers",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/admin/sellers/pending",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Approve Seller",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PUT",
+            "url": "{{BASE_URL}}/api/admin/sellers/{{SELLER_ID}}/approve",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Reject Seller",
+          "request": {
+            "method": "PUT",
+            "url": "{{BASE_URL}}/api/admin/sellers/{{SELLER_ID}}/reject?reason=Incomplete documents",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Suspend Seller",
+          "request": {
+            "method": "PUT",
+            "url": "{{BASE_URL}}/api/admin/sellers/{{SELLER_ID}}/suspend",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Get All Sellers",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/admin/sellers",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Admin — Unauthorized Access (403)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Unauthorized', () => pm.expect([401, 403]).to.include(pm.response.code));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/admin/sellers/pending",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Admin — Product Management",
+      "item": [
+        {
+          "name": "Get Pending Products",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/admin/products/pending",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Approve Product",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "PUT",
+            "url": "{{BASE_URL}}/api/admin/products/{{PRODUCT_ID}}/approve",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Reject Product",
+          "request": {
+            "method": "PUT",
+            "url": "{{BASE_URL}}/api/admin/products/{{PRODUCT_ID}}/reject?reason=Low quality images",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Products (Public & Seller)",
+      "item": [
+        {
+          "name": "Get All Products (Public)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "pm.test('Returns array', () => pm.expect(pm.response.json()).to.be.an('array'));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/products"
+          }
+        },
+        {
+          "name": "Search Products — By Name",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "pm.test('Has content field', () => pm.expect(pm.response.json().content).to.be.an('array'));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/products/search?name=phone&page=0&size=10"
+          }
+        },
+        {
+          "name": "Search Products — By Category + Price Range",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/products/search?category=Electronics&minPrice=100&maxPrice=50000&sortBy=price&sortDir=ASC&page=0&size=20"
+          }
+        },
+        {
+          "name": "Search Products — By Seller",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/products/search?sellerId={{SELLER_ID}}&page=0&size=10"
+          }
+        },
+        {
+          "name": "Get Product by ID",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200 or 404', () => pm.expect([200, 404]).to.include(pm.response.code));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/products/{{PRODUCT_ID}}"
+          }
+        },
+        {
+          "name": "Upload Product (Seller)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "var json = pm.response.json(); if (json.productId) pm.collectionVariables.set('PRODUCT_ID', json.productId);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/products/upload",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{SELLER_TOKEN}}" },
+              { "key": "X-Seller-Id",   "value": "{{SELLER_ID}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "product", "value": "{\"name\":\"Samsung Galaxy A54\",\"description\":\"5G smartphone\",\"price\":29999.0,\"stockQuantity\":50,\"category\":\"Electronics\"}", "type": "text", "contentType": "application/json" },
+                { "key": "image", "type": "file", "src": [] }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Seller Products",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/products/seller/{{SELLER_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{SELLER_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Cart",
+      "item": [
+        {
+          "name": "Add Item to Cart",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200 or 201', () => pm.expect([200, 201]).to.include(pm.response.code));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/cart/add",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{CUSTOMER_ID}},\n  \"productId\": {{PRODUCT_ID}},\n  \"quantity\": 2\n}" }
+          }
+        },
+        {
+          "name": "Get Cart",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/cart/{{CUSTOMER_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Update Cart Item Quantity",
+          "request": {
+            "method": "PUT",
+            "url": "{{BASE_URL}}/api/cart/update",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{CUSTOMER_ID}},\n  \"productId\": {{PRODUCT_ID}},\n  \"quantity\": 3\n}" }
+          }
+        },
+        {
+          "name": "Remove Item from Cart",
+          "request": {
+            "method": "DELETE",
+            "url": "{{BASE_URL}}/api/cart/remove/{{CUSTOMER_ID}}/{{PRODUCT_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Clear Cart",
+          "request": {
+            "method": "DELETE",
+            "url": "{{BASE_URL}}/api/cart/clear/{{CUSTOMER_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Address",
+      "item": [
+        {
+          "name": "Add Address",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200 or 201', () => pm.expect([200,201]).to.include(pm.response.code));", "var json = pm.response.json(); if(json.id) pm.collectionVariables.set('ADDRESS_ID', json.id);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/addresses",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{CUSTOMER_ID}},\n  \"fullName\": \"John Customer\",\n  \"phone\": \"+91-9876543210\",\n  \"street\": \"123 MG Road\",\n  \"city\": \"Pune\",\n  \"state\": \"Maharashtra\",\n  \"pincode\": \"411001\",\n  \"isDefault\": true\n}" }
+          }
+        },
+        {
+          "name": "Get All Addresses",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/addresses/user/{{CUSTOMER_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Update Address",
+          "request": {
+            "method": "PUT",
+            "url": "{{BASE_URL}}/api/addresses/{{ADDRESS_ID}}",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"John Updated\",\n  \"street\": \"456 FC Road\",\n  \"city\": \"Pune\",\n  \"state\": \"Maharashtra\",\n  \"pincode\": \"411004\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Address",
+          "request": {
+            "method": "DELETE",
+            "url": "{{BASE_URL}}/api/addresses/{{ADDRESS_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Coupons",
+      "item": [
+        {
+          "name": "Create Coupon (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200 or 201', () => pm.expect([200,201]).to.include(pm.response.code));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/coupons",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"code\": \"SAVE10\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 10.0,\n  \"minOrderAmount\": 500.0,\n  \"maxUsageCount\": 100,\n  \"expiryDate\": \"2027-12-31T23:59:59\",\n  \"active\": true\n}" }
+          }
+        },
+        {
+          "name": "Validate Coupon",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200 or 400', () => pm.expect([200, 400]).to.include(pm.response.code));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/coupons/validate?code=SAVE10&orderAmount=1000",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Get All Coupons (Admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/coupons",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Validate Expired Coupon (400)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/coupons/validate?code=EXPIRED123&orderAmount=1000",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Checkout",
+      "item": [
+        {
+          "name": "Initiate Checkout",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/checkout/initiate",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{CUSTOMER_ID}},\n  \"addressId\": {{ADDRESS_ID}},\n  \"couponCode\": \"SAVE10\"\n}" }
+          }
+        },
+        {
+          "name": "Checkout — Out of Stock Product",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/checkout/initiate",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{CUSTOMER_ID}},\n  \"addressId\": {{ADDRESS_ID}},\n  \"couponCode\": \"\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Orders",
+      "item": [
+        {
+          "name": "Get Customer Orders",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/orders/user/{{CUSTOMER_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/orders/{{ORDER_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "PUT",
+            "url": "{{BASE_URL}}/api/orders/{{ORDER_ID}}/cancel",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Get Seller Orders (Admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/orders/all",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Payments",
+      "item": [
+        {
+          "name": "Process Payment (Success)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "var json = pm.response.json(); if(json.paymentId) pm.collectionVariables.set('PAYMENT_ID', json.paymentId);"] } }],
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/api/payments/process",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"orderId\": {{ORDER_ID}},\n  \"userId\": {{CUSTOMER_ID}},\n  \"amount\": 29999.0,\n  \"paymentMethod\": \"UPI\"\n}" }
+          }
+        },
+        {
+          "name": "Get Payment by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/payments/{{PAYMENT_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Get Payments by Order",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/payments/order/{{ORDER_ID}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{CUSTOMER_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Analytics (Admin)",
+      "item": [
+        {
+          "name": "Platform Overview",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "pm.test('Has totalRevenue', () => pm.expect(pm.response.json().totalRevenue).to.exist);"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/analytics/overview",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Daily Metrics",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/analytics/daily?from=2026-10-01&to=2026-10-31",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Top 10 Products",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/analytics/top-products?limit=10",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Top 10 Sellers",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/analytics/top-sellers?limit=10",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        },
+        {
+          "name": "Coupon Performance",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/analytics/coupons?limit=10",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Audit (Admin)",
+      "item": [
+        {
+          "name": "Get Audit Logs",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/api/audit/logs",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ADMIN_TOKEN}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Health Checks",
+      "item": [
+        {
+          "name": "API Gateway Health",
+          "request": { "method": "GET", "url": "http://localhost:8080/actuator/health" }
+        },
+        {
+          "name": "User Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8081/actuator/health" }
+        },
+        {
+          "name": "Product Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8082/actuator/health" }
+        },
+        {
+          "name": "Order Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8083/actuator/health" }
+        },
+        {
+          "name": "Payment Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8084/actuator/health" }
+        },
+        {
+          "name": "Notification Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8085/actuator/health" }
+        },
+        {
+          "name": "Cart Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8086/actuator/health" }
+        },
+        {
+          "name": "Address Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8087/actuator/health" }
+        },
+        {
+          "name": "Coupon Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8088/actuator/health" }
+        },
+        {
+          "name": "Checkout Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8089/actuator/health" }
+        },
+        {
+          "name": "Audit Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8090/actuator/health" }
+        },
+        {
+          "name": "Analytics Service Health",
+          "request": { "method": "GET", "url": "http://localhost:8091/actuator/health" }
+        },
+        {
+          "name": "Eureka Server Dashboard",
+          "request": { "method": "GET", "url": "http://localhost:8761" }
+        }
+      ]
+    }
+  ]
+}
